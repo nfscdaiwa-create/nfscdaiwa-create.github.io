@@ -61,3 +61,40 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
   .hero-form-box{padding:15px!important}
   .site-document,.site-footer .wrap{padding-inline:16px}
 }
+
+/* Shared visual and reading refinements, preserving EST's indigo/brass identity. */
+:root{--est-ink:#0d1c34;--est-link:#155e87;--est-paper:#faf9f6;--est-rule:#dfe2e6;--brass-dark:#735734}
+.site-header .navlinks a{font-size:14px}
+.site-header .navlinks .nav-cta{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.brandstrip-track{scrollbar-width:thin}
+.brandstrip-track::-webkit-scrollbar{display:block;height:3px}
+.brand-logo-link:focus-visible{outline-offset:-2px}
+.sec-head p,.section-intro,.ccard-body p,.brand-story p,.case-body p,.faq-item p,.tl-step p,.products-page .card .body p{font-size:15px;line-height:1.75}
+.sec-head h2,.products-page .hero h1,.products-page .section h2{overflow-wrap:anywhere}
+.hero-band .hero-intro{font-size:16px;line-height:1.7}
+.hero-form-box .field label{font-size:14px!important}
+.hero-form-box .field input,.hero-form-box .field textarea,.hero-form-box .field select{border-color:#8e9aa8}
+.hero-form-box .field input:hover,.hero-form-box .field textarea:hover,.hero-form-box .field select:hover{border-color:var(--est-ink)}
+.hero-submitbtn{font-size:15px;line-height:1.5}
+.site-footer-links a{min-height:28px;display:inline-flex;align-items:center}
+.ccard-brand:hover,.catalog-link:hover,.brand-story-link:hover,.oc-cell .go:hover,.ccard-cta:hover,.category-inquiry:hover{background:#30435e!important;color:#fff!important;text-decoration:underline!important;text-underline-offset:3px}
+.products-page .actions a{padding:10px 12px;min-height:44px;display:inline-flex;align-items:center;border:1px solid #aeb8c2;border-radius:4px;color:var(--est-ink);font-size:13px;line-height:1.5;white-space:normal}
+.products-page .actions a:hover{border-color:var(--est-ink);background:#f4f5f7;text-decoration:underline;text-underline-offset:3px}
+.products-page .card .body{padding:clamp(16px,2.5vw,26px)}
+.products-page .grid,.brand-stories-grid,.case-grid,.ccards{min-width:0}
+.products-page .card,.ccard,.brand-story,.case{min-width:0;overflow-wrap:anywhere}
+.products-page .card img{aspect-ratio:16/9}
+.faq-item summary{font-size:15px;line-height:1.6}
+.faq-item p{color:#465464}
+.site-document .company-record p{margin-bottom:10px}
+@media(max-width:760px){
+  .fac-hero video{opacity:1;height:auto;aspect-ratio:16/10;object-fit:contain}
+  .fac-hero-cap{position:static;background:var(--est-ink);padding:20px}
+  .contact-line{flex-wrap:wrap;gap:4px}
+  .contact-line strong{overflow-wrap:anywhere}
+  .site-footer-links{gap:10px 16px}
+  .gal{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .products-page .callout .primary{white-space:normal}
+}
+@media(hover:hover){.ccard,.products-page .card,.brand-story{transition:border-color .18s ease,box-shadow .18s ease}.ccard:hover,.products-page .card:hover,.brand-story:hover{border-color:#aeb9c3;box-shadow:0 8px 24px rgba(13,28,52,.07)}}
+@media(prefers-reduced-motion:reduce){.ccard,.products-page .card,.brand-story{transition:none!important;transform:none!important}}
