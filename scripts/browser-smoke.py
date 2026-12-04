@@ -53,12 +53,18 @@ with sync_playwright() as p:
   assert page.locator('h1').count()==1
   assert page.locator('#langToggle option').count()==21
   assert not page.evaluate('document.documentElement.scrollWidth > innerWidth+1'),(lang,'desktop overflow')
+  page.set_viewport_size({'width':320,'height':720})
+  assert not page.evaluate('document.documentElement.scrollWidth > innerWidth+1'),(lang,'320px mobile overflow')
   page.set_viewport_size({'width':390,'height':844})
   assert not page.evaluate('document.documentElement.scrollWidth > innerWidth+1'),(lang,'mobile overflow')
   menu=page.locator('#mobileMenuToggle');menu.click();assert menu.get_attribute('aria-expanded')=='true';page.keyboard.press('Escape');assert menu.get_attribute('aria-expanded')=='false'
   page.evaluate("() => {window.fetch = async () => new Response('{}', {status: 500});}")
   fill(page);page.locator('#quickRfq button[type=submit]').click();page.wait_for_function("document.getElementById('quickStatus').dataset.state === 'error'")
   assert page.locator('#quickStatus').inner_text()==words['error']
+  assert page.locator('[name=name]').input_value()=='Website audit'
+  # HTTP 200 alone cannot mean acceptance if the provider reports errors.
+  page.evaluate("() => {window.fetch = async () => new Response(JSON.stringify({ok:false,errors:[{message:'test rejection'}]}), {status:200,headers:{'Content-Type':'application/json'}});}")
+  page.locator('#quickRfq button[type=submit]').click();page.wait_for_function("document.getElementById('quickStatus').dataset.state === 'error' && !document.querySelector('#quickRfq button[type=submit]').disabled")
   assert page.locator('[name=name]').input_value()=='Website audit'
   # Simulate an aborted request without waiting twenty seconds.
   page.evaluate("() => {window.fetch = async () => {throw new DOMException('test timeout','AbortError')};}")
@@ -73,6 +79,7 @@ with sync_playwright() as p:
   assert not page.evaluate('document.documentElement.scrollWidth > innerWidth+1'),(lang,'product overflow')
   assert page.locator('[data-product-card]').count()==7
   search=page.locator('#product-search');search.fill('LIXIL');assert 0<page.locator('[data-product-card]:visible').count()<7
+  search.fill('LIXIL kitchen_bath');assert 0<page.locator('[data-product-card]:visible').count()<7
   search.fill('no-such-test-product-987654321');assert page.locator('[data-product-card]:visible').count()==0;assert page.locator('#search-status').inner_text()==words['noResults']
   search.fill('');assert page.locator('[data-product-card]:visible').count()==7
   if not args.inline:
@@ -83,6 +90,15 @@ with sync_playwright() as p:
    assert 'LIXIL' in page.locator('#inquiry-context').inner_text()
    page.goto(BASE+root+'company/',wait_until='load');page.select_option('#langToggle',next_lang);page.wait_for_url(BASE+('/zh/' if next_lang=='zh' else '/')+'company/')
    page.goto(BASE+root+'privacy/',wait_until='load');assert page.locator('h1').inner_text()==words['privacy']
+   for section in ['company/','privacy/','brands/']:
+    load(page,root+section)
+    assert page.locator('h1').count()==1,(lang,section,'heading')
+    for width in [320,390,1440]:
+     page.set_viewport_size({'width':width,'height':844})
+     assert not page.evaluate('document.documentElement.scrollWidth > innerWidth+1'),(lang,section,width,'overflow')
+   page.goto(BASE+root+'?category=not-a-category#quickRfq',wait_until='load')
+   assert page.locator('#inquiry-context').is_hidden()
+   assert page.locator('[name=primary_category]').input_value()=='mixed'
   assert not errors,(lang,errors)
   results.append({'lang':lang,'browser':args.browser,'desktopMobile':True,'formMockSuccessErrorTimeout':True,'productSearch':True,'navigation':not args.inline})
   page.close()
