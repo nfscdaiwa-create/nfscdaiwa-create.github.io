@@ -1,7 +1,9 @@
 /* Shared progressive enhancement. All translated content is already in the HTML. */
 (() => {
   'use strict';
-  const config = JSON.parse(document.getElementById('site-config')?.textContent || '{}');
+  let config = {};
+  try { config = JSON.parse(document.getElementById('site-config')?.textContent || '{}') || {}; } catch (_) { /* A malformed config must not disable navigation. */ }
+  document.documentElement.classList.add('est-enhanced');
   const lang = config.lang || 'en';
   const page = config.page || 'home';
   const words = config.words || {};
@@ -32,14 +34,16 @@
     } catch (_) { /* Storage restrictions must not block the inquiry. */ }
     const category = params.get('category');
     const select = form.elements.namedItem('primary_category');
-    if (category && select && [...select.options].some(o => o.value === category)) {select.value = category; form.querySelector('.form-extra').open = true;}
+    const validCategory = Boolean(category && select && [...select.options].some(o => o.value === category));
+    if (validCategory) { select.value = category; const extra = form.querySelector('.form-extra'); if (extra) extra.open = true; }
     for (const name of ['brand', 'source']) {
       const field = form.elements.namedItem(name);
       if (field) field.value = (params.get(name) || '').slice(0, 300);
     }
-    form.elements.namedItem('page_url').value = location.origin + location.pathname;
+    const pageUrl = form.elements.namedItem('page_url');
+    if (pageUrl) pageUrl.value = location.origin + location.pathname;
     const context = document.getElementById('inquiry-context');
-    const contextParts = [category && select ? select.selectedOptions[0]?.textContent : '', params.get('brand') || ''].filter(Boolean);
+    const contextParts = [validCategory ? select.selectedOptions[0]?.textContent : '', (params.get('brand') || '').slice(0, 300)].filter(Boolean);
     if (context && contextParts.length) { context.textContent = contextParts.join(' · '); context.hidden = false; }
     let submitting = false;
     form.addEventListener('submit', async event => {
@@ -63,12 +67,19 @@
           method: 'POST', body: new FormData(form), headers: {Accept: 'application/json'}, signal: controller.signal
         });
         if (!response.ok) throw new Error('delivery-failed');
+        // Do not report success when the provider returns an explicit application error.
+        const contentType = response.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const receipt = await response.json();
+          if (receipt?.ok === false || receipt?.error || receipt?.errors?.length) throw new Error('delivery-failed');
+        }
         // The provider accepted the request; this does not certify inbox delivery or an order.
         status.textContent = words.success;
         status.dataset.state = 'success';
         form.reset();
         if (context) context.hidden = true;
-        for (const name of ['brand', 'source']) form.elements.namedItem(name).value = '';
+        for (const name of ['brand', 'source']) { const field = form.elements.namedItem(name); if (field) field.value = ''; }
+        if (pageUrl) pageUrl.value = location.origin + location.pathname;
         try { sessionStorage.removeItem(draftKey); } catch (_) {}
       } catch (error) {
         status.textContent = error.name === 'AbortError' ? words.timeout : words.error;
@@ -98,12 +109,17 @@
   const nav = document.getElementById('primaryNav');
   const closeMenu = () => { nav?.classList.remove('open'); menu?.setAttribute('aria-expanded','false'); };
   menu?.addEventListener('click', () => {
+    if (!nav) return;
     const open = nav.classList.toggle('open');
     menu.setAttribute('aria-expanded', String(open));
   });
   nav?.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && menu?.getAttribute('aria-expanded') === 'true') {closeMenu(); menu.focus();} });
-  document.addEventListener('click', event => { if (!event.target.closest('.site-header')) closeMenu(); });
+  document.addEventListener('click', event => { if (event.target instanceof Element && !event.target.closest('.site-header')) closeMenu(); });
+  if (window.matchMedia) {
+    const mobile = window.matchMedia('(max-width: 1150px)');
+    mobile.addEventListener?.('change', closeMenu);
+  }
   document.querySelectorAll('[data-copy-email]').forEach(button => button.addEventListener('click', async () => {
     const original = button.textContent;
     const status = document.getElementById('copyStatus');
@@ -117,16 +133,20 @@
   }));
   const search = document.getElementById('product-search');
   const cards = [...document.querySelectorAll('[data-product-card]')];
-  const normalize = value => value.normalize('NFKC').toLocaleLowerCase(lang === 'pcm' ? 'en' : lang);
+  const normalize = value => {
+    const text = value.normalize('NFKC');
+    try { return text.toLocaleLowerCase(lang === 'pcm' ? 'en' : lang); } catch (_) { return text.toLowerCase(); }
+  };
   search?.addEventListener('input', () => {
-    const query = normalize(search.value.trim());
+    const terms = normalize(search.value.trim()).split(/\s+/u).filter(Boolean);
     let count = 0;
     cards.forEach(card => {
-      const match = normalize(card.textContent + ' ' + (card.dataset.keywords || '')).includes(query);
+      const haystack = normalize(card.textContent + ' ' + (card.dataset.keywords || ''));
+      const match = terms.every(term => haystack.includes(term));
       card.hidden = !match;
       if (match) count++;
     });
     const status = document.getElementById('search-status');
-    status.textContent = count ? String(count) : words.noResults;
+    if (status) status.textContent = count ? String(count) : words.noResults;
   });
 })();
